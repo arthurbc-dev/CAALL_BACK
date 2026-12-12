@@ -11,5 +11,6 @@ public interface DadosPessoaisRepository
     boolean existsByCpf(String cpf);
     boolean existsByEmail(String email);
     Optional<DadosPessoais> findByUsuarioId(Long usuarioId);
+    Optional<DadosPessoais> findByCpf(String CPF);
 
 }

@@ -31,5 +31,10 @@ public class Responsavel {
     @Column(length = 11)
     private String telefone;
 
+    @ManyToOne
+    @JoinColumn(name = "responsavel_usuario_id")
+    private Usuario responsavelUsuario;
 
+    @Column(name = "fcm_token")
+    private String fcmToken;
 }

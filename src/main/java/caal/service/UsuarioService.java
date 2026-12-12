@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import caal.dto.SaudeRespostaDTO;
 
 import java.util.Locale;
 
@@ -125,8 +126,16 @@ public class UsuarioService {
         if (possuiDadosResponsavel(dto.getResponsavel())) {
             ResponsavelCadastroDTO responsavelDto = dto.getResponsavel();
 
+            Usuario contaResponsavel = possuiTexto(responsavelDto.getCpf())
+                    ? dadosPessoaisRepository.findByCpf(responsavelDto.getCpf().trim())
+                    .map(DadosPessoais::getUsuario)
+                    .orElse(null)
+                    : null;
+
             Responsavel responsavel = Responsavel.builder()
                     .usuario(usuarioSalvo)
+                    .responsavelUsuario(contaResponsavel)
+                    .fcmToken(contaResponsavel != null ? contaResponsavel.getFcmToken() : null)
                     .nome(responsavelDto.getNome())
                     .cpf(responsavelDto.getCpf())
                     .telefone(responsavelDto.getTelefone())
@@ -166,6 +175,39 @@ public class UsuarioService {
         dadosPessoais.setDitionary(dto.getDitionary().trim());
 
         dadosPessoaisRepository.save(dadosPessoais);
+    }
+
+    public SaudeRespostaDTO buscarSaudeDoAssistido(String usuarioLogado, Long usuarioId) {
+        Usuario logado = usuarioRepository.findByUsuario(usuarioLogado)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+
+        boolean ehProprio = logado.getId().equals(usuarioId);
+        boolean ehResponsavel = responsavelRepository
+                .existsByUsuarioIdAndResponsavelUsuarioId(usuarioId, logado.getId());
+
+        if (!ehProprio && !ehResponsavel) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+
+        DadosPessoais dadosPessoais = dadosPessoaisRepository.findByUsuarioId(usuarioId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Dados pessoais nao encontrados"
+                ));
+
+        Saude saude = saudeRepository.findByUsuarioId(usuarioId).orElse(null);
+
+        SaudeRespostaDTO resposta = new SaudeRespostaDTO();
+        resposta.setNome(dadosPessoais.getNome());
+
+        if (saude != null) {
+            resposta.setTipoSanguineo(saude.getTipoSanguineo());
+            resposta.setCondicaoSaude(saude.getCondicaoSaude());
+            resposta.setAlergias(saude.getAlergias());
+            resposta.setMedicamentos(saude.getMedicamentos());
+        }
+
+        return resposta;
     }
 
     private boolean possuiDadosEndereco(UsuarioCadastroDTO dto) {

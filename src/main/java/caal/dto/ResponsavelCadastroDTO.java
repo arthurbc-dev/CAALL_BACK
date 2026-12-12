@@ -5,7 +5,6 @@ import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -17,5 +16,6 @@ public class ResponsavelCadastroDTO {
 
     @Pattern(regexp = "\\d{11}", message = "Telefone deve conter 11 números")
     private String telefone;
+
 
 }
